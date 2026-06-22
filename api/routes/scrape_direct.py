@@ -88,7 +88,6 @@ def get_history(limit: int = 50, db=Depends(get_db)):
             "id":           h.id,
             "query":        h.query,
             "result_count": h.result_count,
-            "created_at":   h.created_at.isoformat() if h.created_at else None,
         }
         for h in rows
     ]
@@ -108,7 +107,6 @@ def get_history_results(search_id: str, db=Depends(get_db)):
         "id":history.id,
         "query": history.query,
         "result_count":history.result_count,
-        "created_at":history.created_at.isoformat() if history.created_at else None,
         "results": [
             {
                 "title":  c.name,
