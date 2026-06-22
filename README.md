@@ -2,16 +2,16 @@
 ## SETUP
 
 ### 1. Create the virtual Environment:
-'''bash
-python -m venv <virtual_environment_name{example: .env}>
+    '''bash
+    python -m venv <virtual_environment_name{example: .env}>
 
 ### 2.activate it
-'''bash
-.env\Scripts\activate
+    '''bash
+    .env\Scripts\activate
 
 ### 3.install the requirement.txt
-'''bash
-pip install -r requirements.txt
+    '''bash
+    pip install -r requirements.txt
 
 ## Funtions --> api/routes/scrape_direct.py
 ### 1. direct_scrape() 
