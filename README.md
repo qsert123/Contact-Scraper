@@ -2,15 +2,12 @@
 ## SETUP
 
 ### 1. Create the virtual Environment:
-    '''bash
     python -m venv <virtual_environment_name{example: .env}>
 
 ### 2.activate it
-    '''bash
     .env\Scripts\activate
 
 ### 3.install the requirement.txt
-    '''bash
     pip install -r requirements.txt
 
 ## Funtions --> api/routes/scrape_direct.py
@@ -24,6 +21,5 @@
     gets the history results
 
 ## for try 
-'''bash
-python run.py
+    python run.py
 
