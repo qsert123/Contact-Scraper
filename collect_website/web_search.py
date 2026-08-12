@@ -28,6 +28,7 @@ def skip_web(all_results):
         "www.google.com", "www.sitelike.org", "www.accio.com", "http://www.sanplast.in/","www.agroinfomart.com",
         "www.plasticcontainers.in", "www.msmeonline.tn.gov.in", "www.gadgets360.com", "www.vijaysales.com",
         "www.traderexporter.com", "en.wikipedia.org1",
+        
     ]
     return [
         item for item in all_results
