@@ -1,23 +1,20 @@
 import os
-from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker, declarative_base
+from pymongo import MongoClient
 from dotenv import load_dotenv
 
 current_dir = os.path.dirname(os.path.abspath(__file__))
 root_dir = os.path.dirname(current_dir)
-load_dotenv(os.path.join(root_dir, "config.env"))
-DB_URL=os.getenv("DB_URL", "mysql+pymysql://root:admin@127.0.0.1:3306/scraper")
+load_dotenv(os.path.join(root_dir, ".env"))
 
-engine = create_engine(DB_URL)
+MONGODB_URI = os.getenv("MONGODB_URI")
+MONGODB_DB = os.getenv("MONGODB_DB", "scraper")
 
-SessionLocal = sessionmaker(bind=engine, autocommit=False, autoflush=False)
-Base = declarative_base()
+if not MONGODB_URI:
+    raise RuntimeError("MONGODB_URI is not set. Add it to .env")
+
+client = MongoClient(MONGODB_URI)
+db = client[MONGODB_DB]
+
 
 def get_db():
-    db = SessionLocal()
-    try:
-        yield db
-    finally:
-        db.close()
-
-
+    yield db

@@ -4,7 +4,7 @@ from pydantic import BaseModel
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
 from database.db import get_db
-from database.models import SearchHistory, ScrapedContact
+from database.models import search_history_doc, supplier_contact_doc
 from collect_website.web_search import get_search_results
 from data_extract.extract_js import ext_data
 
@@ -53,23 +53,24 @@ def direct_scrape(req: DirectScrapeRequest, db=Depends(get_db)):
             "Email":  json.dumps(emails),
         })
 
-    # 4. Save to MySQL
-    history = SearchHistory(query=req.query, result_count=len(rows))
-    db.add(history)
-    db.flush() 
+    # 4. Save to MongoDB
+    history = search_history_doc(query=req.query, result_count=len(rows))
+    db.search_history.insert_one(history)
 
-    for row in rows:
-        db.add(ScrapedContact(
-            search_id = history.id,
-            name      = row["title"],
-            link      = row["link"],
-            phones    = row["Phones"],
-            email     = row["Email"],
-        ))
-    db.commit()
-    db.refresh(history)
+    if rows:
+        contacts = [
+            supplier_contact_doc(
+                search_id=history["_id"],
+                name=row["title"],
+                link=row["link"],
+                phones=row["Phones"],
+                email=row["Email"],
+            )
+            for row in rows
+        ]
+        db.supplier_contacts.insert_many(contacts)
 
-    return {"results": rows, "count": len(rows), "search_id": history.id}
+    return {"results": rows, "count": len(rows), "search_id": history["_id"]}
 
 
 # ──────────────────────────────────────────────
@@ -78,16 +79,16 @@ def direct_scrape(req: DirectScrapeRequest, db=Depends(get_db)):
 @router.get("/history")
 def get_history(limit: int = 50, db=Depends(get_db)):
     rows = (
-        db.query(SearchHistory)
-        .order_by(SearchHistory.created_at.desc())
+        db.search_history
+        .find({}, {"query": 1, "result_count": 1})
+        .sort("created_at", -1)
         .limit(limit)
-        .all()
     )
     return [
         {
-            "id":           h.id,
-            "query":        h.query,
-            "result_count": h.result_count,
+            "id":           h["_id"],
+            "query":        h["query"],
+            "result_count": h.get("result_count", 0),
         }
         for h in rows
     ]
@@ -98,21 +99,21 @@ def get_history(limit: int = 50, db=Depends(get_db)):
 # ──────────────────────────────────────────────
 @router.get("/history/{search_id}")
 def get_history_results(search_id: str, db=Depends(get_db)):
-    history = db.query(SearchHistory).filter(SearchHistory.id == search_id).first()
+    history = db.search_history.find_one({"_id": search_id})
     if not history:
         raise HTTPException(status_code=404, detail="Search not found")
 
-    contacts = db.query(ScrapedContact).filter(ScrapedContact.search_id == search_id).all()
+    contacts = db.supplier_contacts.find({"search_id": search_id})
     return {
-        "id":history.id,
-        "query": history.query,
-        "result_count":history.result_count,
+        "id": history["_id"],
+        "query": history["query"],
+        "result_count": history.get("result_count", 0),
         "results": [
             {
-                "title":  c.name,
-                "link":   c.link,
-                "Phones": c.phones,
-                "Email":  c.email,
+                "title":  c.get("name"),
+                "link":   c.get("link"),
+                "Phones": c.get("phones"),
+                "Email":  c.get("email"),
             }
             for c in contacts
         ],
